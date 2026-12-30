@@ -18,6 +18,17 @@ jobs:
           pip3 install --upgrade pip setuptools wheel
           pip3 install buildozer "cython<3.0"
 
+      - name: Prepare Pre-installed Android SDK for Buildozer
+        run: |
+          mkdir -p "$HOME/.buildozer/android/platform"
+          cp -r /usr/local/lib/android/sdk "$HOME/.buildozer/android/platform/android-sdk"
+          SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
+          LATEST_CMD=$(find "$SDK_DIR/cmdline-tools" -maxdepth 2 -name "sdkmanager" | head -n 1)
+          if [ -n "$LATEST_CMD" ]; then
+            mkdir -p "$SDK_DIR/tools/bin"
+            ln -sf "$LATEST_CMD" "$SDK_DIR/tools/bin/sdkmanager"
+          fi
+
       - name: Build APK
         run: |
           buildozer -v android debug
