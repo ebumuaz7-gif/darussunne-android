@@ -13,26 +13,25 @@ jobs:
         with:
           python-version: '3.10'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: tools platform-tools build-tools;33.0.2 platforms;android-33
+
       - name: Install Buildozer and Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev lld patch curl
+          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev lld patch
           pip3 install --upgrade pip setuptools wheel
           pip3 install buildozer "cython<3.0"
 
-      - name: Install Android SDK & Tools
+      - name: Link Android SDK for Buildozer
         run: |
-          set +o pipefail
-          SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$SDK_DIR/cmdline-tools"
-          curl -fSL "https://google.com" -o /tmp/cmdtools.zip
-          unzip -q /tmp/cmdtools.zip -d "$SDK_DIR/cmdline-tools"
-          mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
-          rm -f /tmp/cmdtools.zip
-          mkdir -p "$SDK_DIR/tools/bin"
-          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "$SDK_DIR/tools/bin/sdkmanager"
-          printf 'y\n%.0s' {1..50} | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses
-          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          mkdir -p "$HOME/.buildozer/android/platform"
+          ln -sfn "$ANDROID_SDK_ROOT" "$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$ANDROID_SDK_ROOT/tools/bin"
+          LATEST_CMD=$(find "$ANDROID_SDK_ROOT" -name "sdkmanager" | head -n 1)
+          ln -sf "$LATEST_CMD" "$ANDROID_SDK_ROOT/tools/bin/sdkmanager"
 
       - name: Build APK
         run: |
