@@ -3,6 +3,8 @@ on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
     steps:
       - uses: actions/checkout@v4
 
@@ -14,23 +16,27 @@ jobs:
       - name: Install Buildozer and Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev lld patch
+          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev lld patch curl
           pip3 install --upgrade pip setuptools wheel
           pip3 install buildozer "cython<3.0"
 
-      - name: Prepare Pre-installed Android SDK for Buildozer
+      - name: Install Android SDK & Tools
         run: |
-          mkdir -p "$HOME/.buildozer/android/platform"
-          cp -r /usr/local/lib/android/sdk "$HOME/.buildozer/android/platform/android-sdk"
+          set +o pipefail
           SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
-          LATEST_CMD=$(find "$SDK_DIR" -name "sdkmanager" | head -n 1)
-          echo "Bulunan sdkmanager: $LATEST_CMD"
+          mkdir -p "$SDK_DIR/cmdline-tools"
+          curl -fSL "https://google.com" -o /tmp/cmdtools.zip
+          unzip -q /tmp/cmdtools.zip -d "$SDK_DIR/cmdline-tools"
+          mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+          rm -f /tmp/cmdtools.zip
           mkdir -p "$SDK_DIR/tools/bin"
-          ln -sf "$LATEST_CMD" "$SDK_DIR/tools/bin/sdkmanager"
-          ls -la "$SDK_DIR/tools/bin/sdkmanager"
+          ln -sf "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" "$SDK_DIR/tools/bin/sdkmanager"
+          printf 'y\n%.0s' {1..50} | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
 
       - name: Build APK
         run: |
+          export PATH="/usr/lib/jvm/temurin-17-jdk-amd64/bin:$PATH"
           buildozer -v android debug
 
       - name: Upload APK
