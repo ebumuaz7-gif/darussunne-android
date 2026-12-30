@@ -13,6 +13,7 @@ android.allow_backup = True
 android.accept_sdk_license = True
 android.api = 33
 android.minapi = 21
+android.sdk_path = /usr/local/lib/android/sdk
 
 [buildozer]
 log_level = 2
