@@ -20,6 +20,12 @@ jobs:
 
       - name: Build APK
         run: |
+          yes | buildozer -v android debug || true
+          SDK_MGR=$(find ~/.buildozer/android/platform -name "sdkmanager" | head -n 1)
+          if [ -n "$SDK_MGR" ]; then
+            yes | "$SDK_MGR" --licenses || true
+            yes | "$SDK_MGR" "build-tools;33.0.2" "platforms;android-33" "platform-tools"
+          fi
           buildozer -v android debug
 
       - name: Upload APK
